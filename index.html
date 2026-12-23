@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#09111d">
+<title>THOR: GOD OF THUNDER</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101b;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;inset:0;pointer-events:none;padding:14px}
+.panel{background:linear-gradient(135deg,#101d2ddd,#08111ddd);border:1px solid #7990a855;border-radius:12px;padding:9px 12px;box-shadow:0 8px 30px #0008;backdrop-filter:blur(8px)}
+#brand{position:absolute;top:14px;left:14px;font-weight:900;letter-spacing:2px;font-size:13px;text-shadow:0 2px 8px #000}
+#healthBox{position:absolute;top:48px;left:14px;width:min(210px,52vw)}
+.small{font-size:10px;letter-spacing:1.5px;color:#b9c9d9;font-weight:800}
+.bar{height:9px;background:#283344;border-radius:20px;overflow:hidden;margin-top:5px}
+#health{height:100%;width:100%;background:linear-gradient(90deg,#9c202a,#f04e54);transition:width .2s}
+#energy{height:100%;width:100%;background:linear-gradient(90deg,#1474b9,#56d8ff)}
+#objective{position:absolute;top:14px;right:14px;max-width:48%;text-align:right;font-size:12px}
+#bossBox{position:absolute;top:100px;left:50%;transform:translateX(-50%);width:min(310px,65vw);display:none;text-align:center}
+#bossBar{height:8px;background:#292333;border-radius:20px;overflow:hidden;margin-top:5px}
+#bossHealth{height:100%;width:100%;background:linear-gradient(90deg,#7c1d9a,#e05cff)}
+#message{position:absolute;left:50%;top:24%;transform:translateX(-50%);font-size:clamp(18px,4vw,32px);font-weight:900;letter-spacing:2px;text-align:center;text-shadow:0 3px 14px #000;opacity:0;transition:opacity .3s}
+#controls{position:fixed;inset:0;pointer-events:none}
+#stick{position:absolute;left:22px;bottom:24px;width:126px;height:126px;border-radius:50%;background:#c9e6ff20;border:2px solid #d6edff66;pointer-events:auto;touch-action:none}
+#nub{position:absolute;left:38px;top:38px;width:46px;height:46px;border-radius:50%;background:#d9efff99;border:2px solid #fff;box-shadow:0 2px 14px #0008}
+.actions{position:absolute;right:16px;bottom:22px;display:grid;grid-template-columns:repeat(2,68px);gap:10px;pointer-events:auto}
+.action{width:68px;height:68px;border-radius:50%;border:1px solid #d8efff99;background:linear-gradient(145deg,#244968dd,#101d31ee);color:white;font-weight:900;font-size:11px;box-shadow:0 5px 16px #0008;touch-action:none}
+.action b{display:block;font-size:21px;margin-bottom:1px}.action:active{transform:scale(.94);background:#287bb2}
+#hint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);font-size:10px;color:#d9e8f4aa;white-space:nowrap}
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,#203b56bb,#050b13f5 72%);z-index:5;padding:22px}
+#card{width:min(520px,100%);text-align:center;padding:26px 22px;background:#0a1422eF;border:1px solid #91b9d355;border-radius:18px;box-shadow:0 20px 70px #000b}
+h1{font-size:clamp(27px,7vw,46px);line-height:1;margin:0 0 8px;letter-spacing:2px}
+.gold{color:#f3c66a}.sub{color:#b9c9d9;font-size:13px;line-height:1.5}
+#startBtn{margin-top:18px;border:0;border-radius:10px;padding:14px 28px;background:linear-gradient(90deg,#b77a29,#f2d17a);color:#17120a;font-weight:1000;font-size:15px;letter-spacing:1px}
+#loading{font-size:11px;color:#9eb2c7;margin-top:12px}
+@media(min-width:850px){#stick{width:140px;height:140px}#nub{left:44px;top:44px}.actions{right:28px;bottom:28px;grid-template-columns:repeat(2,76px)}.action{width:76px;height:76px}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud">
+ <div id="brand" class="panel">ᛟ THOR: GOD OF THUNDER</div>
+ <div id="healthBox" class="panel">
+  <div class="small">LEBEN</div><div class="bar"><div id="health"></div></div>
+  <div class="small" style="margin-top:8px">DONNERENERGIE</div><div class="bar"><div id="energy"></div></div>
+ </div>
+ <div id="objective" class="panel"><b>AUFTRAG</b><br>Besiege die Eindringlinge<br><span id="kills">Gegner: 0 / 5</span></div>
+ <div id="bossBox" class="panel"><div class="small">FROSTRIESE · BOSS</div><div id="bossBar"><div id="bossHealth"></div></div></div>
+ <div id="message"></div>
+</div>
+<div id="controls">
+ <div id="stick"><div id="nub"></div></div>
+ <div class="actions">
+  <button class="action" id="throw"><b>➤</b>HAMMER</button>
+  <button class="action" id="lightning"><b>ϟ</b>BLITZ</button>
+  <button class="action" id="slam"><b>✹</b>DONNER</button>
+  <button class="action" id="recall"><b>↶</b>ZURÜCK</button>
+ </div>
+ <div id="hint">Joystick: bewegen · Ziehen im Bild: Kamera drehen</div>
+</div>
+<div id="start">
+ <div id="card">
+  <div class="gold" style="font-weight:900;letter-spacing:4px;font-size:11px;margin-bottom:12px">DIE SAGA BEGINNT</div>
+  <h1>THOR: <span class="gold">GOD OF THUNDER</span></h1>
+  <p class="sub">Ein experimentelles 3D-Actionspiel für dein Handy.<br>Erkunde die Arena, wirf Mjölnir und entfessle den Sturm.</p>
+  <button id="startBtn">SPIEL STARTEN</button>
+  <div id="loading">Lädt die 3D-Welt … Internetverbindung für die 3D-Bibliothek nötig.</div>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const root=document.querySelector('#game');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bb0c2);
+scene.fog=new THREE.Fog(0x9bb0c2,28,105);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,220);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+root.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xc9e5ff,0x263344,2.0));
+const sun=new THREE.DirectionalLight(0xffe6c1,3.0);sun.position.set(-18,28,14);sun.castShadow=true;
+sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-35;sun.shadow.camera.right=35;sun.shadow.camera.top=35;sun.shadow.camera.bottom=-35;scene.add(sun);
+const fill=new THREE.DirectionalLight(0x5599dd,1.2);fill.position.set(15,9,-20);scene.add(fill);
+
+const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const stone=mat(0x566575),darkStone=mat(0x263442),snow=mat(0xd5e1e8),gold=mat(0xb78a43,.35,.75),leather=mat(0x382a25),skin=mat(0xc58b68),steel=mat(0x8295a6,.3,.8),blue=mat(0x1e4e73,.5,.3);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(180,180),mat(0x53616b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+
+// Procedural rocky arena and distant mountains
+function box(parent,x,y,z,sx,sy,sz,material){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+function rock(x,y,z,sx,sy,sz,material=stone){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(1,0),material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.set(Math.random(),Math.random(),Math.random());m.castShadow=true;m.receiveShadow=true;scene.add(m);return m}
+for(let i=0;i<34;i++){let a=i/34*Math.PI*2,r=23+Math.random()*12;rock(Math.cos(a)*r,-.2,Math.sin(a)*r,2+Math.random()*4,2+Math.random()*6,2+Math.random()*4,i%3?snow:stone)}
+for(let i=0;i<11;i++){let x=(i-5)*10;const h=14+Math.random()*18;const m=new THREE.Mesh(new THREE.ConeGeometry(5+Math.random()*4,h,5),i%2?snow:darkStone);m.position.set(x,h/2-2,-48-Math.random()*17);m.castShadow=true;scene.add(m)}
+// Ancient gate
+for(const x of [-8,8]){box(scene,x,5,-18,2,10,2,darkStone);box(scene,x,10,-18,3,.8,3,gold)}
+box(scene,0,10,-18,18,1.5,2,darkStone);
+for(let i=-3;i<=3;i++)box(scene,i*2,11,-18,.18,2,.25,gold);
+// scattered stones
+for(let i=0;i<85;i++){let x=(Math.random()-.5)*48,z=(Math.random()-.5)*48;if(Math.abs(x)<4&&Math.abs(z)<5)continue;rock(x,-.05,z,.25+Math.random()*.7,.15+Math.random()*.35,.25+Math.random()*.7,i%4?stone:snow)}
+
+// Thor character group
+const thor=new THREE.Group();scene.add(thor);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.52,.9,5,10),blue);torso.position.y=1.55;torso.castShadow=true;thor.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.34,16,12),skin);head.position.y=2.48;head.castShadow=true;thor.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.37,12,8),mat(0x8b4a25));hair.scale.set(1,1.15,1);hair.position.set(0,2.65,-.04);thor.add(hair);
+const beard=new THREE.Mesh(new THREE.ConeGeometry(.22,.55,8),mat(0x754020));beard.position.set(0,2.13,.13);beard.rotation.x=-.12;thor.add(beard);
+for(const s of [-1,1]){
+ const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.17,.65,4,8),skin);arm.position.set(s*.68,1.63,0);arm.rotation.z=s*.22;arm.castShadow=true;thor.add(arm);
+ const bracer=new THREE.Mesh(new THREE.CylinderGeometry(.2,.19,.38,8),gold);bracer.position.set(s*.72,1.25,0);bracer.rotation.z=s*.18;thor.add(bracer);
+ const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.21,.62,4,8),leather);leg.position.set(s*.27,.55,0);leg.castShadow=true;thor.add(leg);
+ const boot=new THREE.Mesh(new THREE.BoxGeometry(.42,.22,.62),darkStone);boot.position.set(s*.27,.17,.1);thor.add(boot);
+ const pauldron=new THREE.Mesh(new THREE.SphereGeometry(.29,12,8),gold);pauldron.position.set(s*.57,2.03,0);pauldron.scale.set(1,.65,1);thor.add(pauldron);
+}
+const cape=new THREE.Mesh(new THREE.BoxGeometry(.95,1.3,.09),mat(0x641f25));cape.position.set(0,1.45,-.42);thor.add(cape);
+// Hammer held to right
+const hammer=new THREE.Group();thor.add(hammer);hammer.position.set(.9,1.52,.25);
+const handle= new THREE.Mesh(new THREE.CylinderGeometry(.07,.08,.9,8),leather);handle.rotation.z=-.25;hammer.add(handle);
+const headHammer=new THREE.Mesh(new THREE.BoxGeometry(.72,.38,.48),steel);headHammer.position.set(0,.42,0);headHammer.castShadow=true;hammer.add(headHammer);
+for(const x of [-.3,.3]){const cap=new THREE.Mesh(new THREE.BoxGeometry(.12,.43,.52),gold);cap.position.set(x,.42,0);hammer.add(cap)}
+const rune=new THREE.PointLight(0x66bfff,1.5,3);rune.position.set(0,.45,0);hammer.add(rune);
+
+let hp=100,energy=100,kills=0,gameStarted=false,boss=null,bossHP=260,hammerFlying=false,hammerReturning=false,hammerTarget=null;
+const enemies=[];const enemyMat=mat(0x607d8e,.7,.15),enemyDark=mat(0x263c50);
+function makeEnemy(x,z,isBoss=false){
+ const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);
+ const scale=isBoss?2.2:1;
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.43,.85,5,9),isBoss?mat(0x527d91):enemyMat);body.position.y=1.15;body.scale.set(scale,scale,scale);body.castShadow=true;g.add(body);
+ const headE=new THREE.Mesh(new THREE.SphereGeometry(.34,12,10),enemyDark);headE.position.y=2.15*scale;headE.scale.set(1,1.1,1);g.add(headE);
+ for(const s of [-1,1]){const horn=new THREE.Mesh(new THREE.ConeGeometry(.12,.55,7),snow);horn.position.set(s*.35,2.45*scale,.05);horn.rotation.z=s*.55;g.add(horn)}
+ const axe=box(g,.65*scale,1.15*scale,.1,.16*scale,.85*scale,.18*scale,steel);axe.rotation.z=-.4;
+ const e={g,hp:isBoss?bossHP:65,max:isBoss?bossHP:65,boss:isBoss,attack:0,alive:true,hit:0};enemies.push(e);if(isBoss)boss=e;return e;
+}
+for(let i=0;i<5;i++){const a=i/5*Math.PI*2;makeEnemy(Math.cos(a)*10,Math.sin(a)*10-1,false)}
+function spawnBoss(){if(boss)return;makeEnemy(0,-17,true);document.querySelector('#bossBox').style.display='block';showMessage('DER FROSTRIESE ERWACHT');}
+function showMessage(t){const el=document.querySelector('#message');el.textContent=t;el.style.opacity=1;clearTimeout(showMessage.timer);showMessage.timer=setTimeout(()=>el.style.opacity=0,1800)}
+// Lightning visual
+const lightningGroup=new THREE.Group();scene.add(lightningGroup);
+function bolt(start,end,color=0x75dfff){const pts=[start.clone()];let p=start.clone();for(let i=1;i<6;i++){let q=start.clone().lerp(end,i/6);q.x+=(Math.random()-.5)*1.5;q.z+=(Math.random()-.5)*1.5;pts.push(q)}pts.push(end.clone());const geo=new THREE.BufferGeometry().setFromPoints(pts);const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:1}));lightningGroup.add(line);setTimeout(()=>{lightningGroup.remove(line);geo.dispose()},260)}
+function burst(pos,color=0x65cfff){const geo=new THREE.SphereGeometry(.25,8,6);const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.8}));m.position.copy(pos);scene.add(m);let t=0;const tick=()=>{t++;m.scale.multiplyScalar(1.13);m.material.opacity*=.88;if(t<12)requestAnimationFrame(tick);else{scene.remove(m);geo.dispose()}};tick()}
+function damageEnemy(e,d){if(!e.alive)return;e.hp-=d;e.hit=.18;burst(e.g.position.clone().add(new THREE.Vector3(0,1.4,0)));if(e.hp<=0){e.alive=false;scene.remove(e.g);if(e.boss){showMessage('DER FROSTRIESE IST BESIEGT!');document.querySelector('#objective').innerHTML='<b>SIEG</b><br>Asgard ist gerettet';}else{kills++;document.querySelector('#kills').textContent=`Gegner: ${kills} / 5`;if(kills===5)spawnBoss();}}}
+function nearestEnemy(max=30){let best=null,dist=max;for(const e of enemies){if(!e.alive)continue;let d=e.g.position.distanceTo(thor.position);if(d<dist){dist=d;best=e}}return best}
+function throwHammer(){if(!gameStarted)return;if(hammerFlying)return;hammerFlying=true;hammerReturning=false;hammerTarget=nearestEnemy(35);thor.remove(hammer);scene.add(hammer);hammer.position.copy(thor.position).add(new THREE.Vector3(.8,1.7,.3));showMessage('MJÖLNIR!');}
+function recall(){if(hammerFlying){hammerReturning=true;showMessage('MJÖLNIR ZURÜCK!')}}
+function castLightning(){if(!gameStarted||energy<25)return;energy-=25;const target=nearestEnemy(28);const p=target?target.g.position.clone():thor.position.clone().add(new THREE.Vector3(0,0,-8));bolt(p.clone().add(new THREE.Vector3(0,13,0)),p.clone().add(new THREE.Vector3(0,.1,0)));burst(p,0x9deaff);for(const e of enemies)if(e.alive&&e.g.position.distanceTo(p)<5)damageEnemy(e,48);showMessage('BLITZSCHLAG!')}
+function slam(){if(!gameStarted||energy<35)return;energy-=35;showMessage('DONNERSCHLAG!');burst(thor.position.clone().add(new THREE.Vector3(0,.2,0)),0x9deaff);for(const e of enemies)if(e.alive&&e.g.position.distanceTo(thor.position)<6)damageEnemy(e,65)}
+document.querySelector('#throw').onclick=throwHammer;document.querySelector('#recall').onclick=recall;document.querySelector('#lightning').onclick=castLightning;document.querySelector('#slam').onclick=slam;
+document.querySelector('#startBtn').onclick=()=>{gameStarted=true;document.querySelector('#start').style.display='none';showMessage('BESIEGE DIE EINDRINGLINGE')};
+
+// Mobile joystick
+const stick=document.querySelector('#stick'),nub=document.querySelector('#nub');let joy={x:0,y:0},joyId=null;
+function setJoy(e){const r=stick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let dx=e.clientX-cx,dy=e.clientY-cy;const max=42,l=Math.hypot(dx,dy);if(l>max){dx=dx/l*max;dy=dy/l*max}joy.x=dx/max;joy.y=dy/max;nub.style.transform=`translate(${dx}px,${dy}px)`}
+stick.addEventListener('pointerdown',e=>{joyId=e.pointerId;stick.setPointerCapture(joyId);setJoy(e)});
+stick.addEventListener('pointermove',e=>{if(e.pointerId===joyId)setJoy(e)});
+function resetJoy(){joy={x:0,y:0};joyId=null;nub.style.transform='translate(0,0)'}
+stick.addEventListener('pointerup',resetJoy);stick.addEventListener('pointercancel',resetJoy);
+// Drag camera
+let camDrag=null,camAngle=0,camPitch=.22;
+renderer.domElement.addEventListener('pointerdown',e=>{camDrag={x:e.clientX,y:e.clientY,id:e.pointerId}});
+renderer.domElement.addEventListener('pointermove',e=>{if(camDrag&&camDrag.id===e.pointerId){camAngle-=(e.clientX-camDrag.x)*.006;camPitch=Math.max(-.05,Math.min(.65,camPitch+(e.clientY-camDrag.y)*.002));camDrag.x=e.clientX;camDrag.y=e.clientY}});
+renderer.domElement.addEventListener('pointerup',()=>camDrag=null);renderer.domElement.addEventListener('pointercancel',()=>camDrag=null);
+addEventListener('keydown',e=>{if(e.key===' ' )throwHammer();if(e.key.toLowerCase()==='q')recall();if(e.key.toLowerCase()==='e')castLightning();if(e.key.toLowerCase()==='f')slam()});
+
+const clock=new THREE.Clock();let walkTime=0;
+function update(dt){
+ if(!gameStarted)return;
+ const forward=new THREE.Vector3(-Math.sin(camAngle),0,-Math.cos(camAngle));const right=new THREE.Vector3(Math.cos(camAngle),0,-Math.sin(camAngle));
+ const move=forward.clone().multiplyScalar(-joy.y).add(right.multiplyScalar(joy.x));if(move.lengthSq()>.02){move.normalize();thor.position.addScaledVector(move,dt*5.2);thor.rotation.y=Math.atan2(move.x,move.z);walkTime+=dt*9;thor.position.y=Math.abs(Math.sin(walkTime))*.045}else{thor.position.y=0}
+ thor.position.x=THREE.MathUtils.clamp(thor.position.x,-19,19);thor.position.z=THREE.MathUtils.clamp(thor.position.z,-22,19);
+ if(hammerFlying){let dest;if(hammerReturning||!hammerTarget||!hammerTarget.alive){dest=thor.position.clone().add(new THREE.Vector3(.7,1.6,.2));hammerReturning=true}else dest=hammerTarget.g.position.clone().add(new THREE.Vector3(0,1.5,0));const dir=dest.clone().sub(hammer.position);hammer.position.addScaledVector(dir,Math.min(1,dt*9));hammer.rotation.x+=dt*12;hammer.rotation.z+=dt*9;if(dir.length()<1.1){if(!hammerReturning&&hammerTarget?.alive)damageEnemy(hammerTarget,55);hammerFlying=false;hammerReturning=false;scene.remove(hammer);thor.add(hammer);hammer.position.set(.9,1.52,.25)}}
+ for(const e of enemies){if(!e.alive)continue;const d=e.g.position.distanceTo(thor.position);if(d>.0){e.g.lookAt(thor.position.x,0,thor.position.z);if(d>(e.boss?3.5:2.1))e.g.position.addScaledVector(thor.position.clone().sub(e.g.position).normalize(),dt*(e.boss?1.35:1.8));else{e.attack-=dt;if(e.attack<=0){e.attack=e.boss?1.5:1.8;hp=Math.max(0,hp-(e.boss?13:7));document.querySelector('#health').style.width=hp+'%';if(hp<=0){showMessage('DU BIST BESIEGT');gameStarted=false;document.querySelector('#start').style.display='flex';document.querySelector('#startBtn').textContent='ERNEUT VERSUCHEN';}}}}if(e.hit>0){e.hit-=dt;e.g.position.y=.12}else e.g.position.y=0;}
+ energy=Math.min(100,energy+dt*5);document.querySelector('#energy').style.width=energy+'%';
+ if(boss?.alive)document.querySelector('#bossHealth').style.width=(boss.hp/boss.max*100)+'%';
+}
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);update(dt);
+ const target=thor.position.clone().add(new THREE.Vector3(0,1.2,0));const offset=new THREE.Vector3(Math.sin(camAngle)*8,3.8+camPitch*4,Math.cos(camAngle)*8);camera.position.lerp(target.clone().add(offset),.12);camera.lookAt(target);
+ sun.position.x=-18+Math.sin(clock.elapsedTime*.08)*3;
+ renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))});
+</script>
+</body>
+</html>
